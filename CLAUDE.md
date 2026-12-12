@@ -184,8 +184,10 @@ MCP de Supabase cuando está disponible). Todas están escritas para ser
 ### Git
 - Commits estilo Conventional Commits en español: `feat(modulo): …`,
   `fix(modulo): …`, `docs: …`.
-- Trabajo en ramas `claude/<tema>` → Pull Request → merge a `main`. Vercel
-  despliega `main` automáticamente.
+- Trabajo en ramas `claude/<tema>` → Pull Request → merge a la rama
+  principal. **No existe `main`:** la rama por defecto del repositorio es
+  `claude/campusnova-supabase-migration-xo0sax`, y es la que despliega Vercel
+  en producción. (Pendiente opcional: renombrarla a `main`, ver HANDOFF.md.)
 - **Nunca** subir `.env` ni secretos (están en `.gitignore`).
 
 ---

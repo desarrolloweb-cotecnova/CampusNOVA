@@ -66,6 +66,9 @@ masivas (00039).
       `motivos_movimiento_espacio`, `fotos_espacios`, `documentos_espacios`),
       incluido el rol `responsable`.
 - [ ] No hay pruebas automatizadas ni CI; solo `pnpm typecheck` + `pnpm build`.
+- [ ] La rama principal se llama `claude/campusnova-supabase-migration-xo0sax`
+      (no hay `main`). Opcional: renombrarla a `main` en GitHub → Settings →
+      Branches y confirmar que Vercel siga desplegando la rama de producción.
 
 ### Migración a la nueva cuenta de Claude
 - [ ] Conectar GitHub de la nueva cuenta y dar acceso a la app de Claude al
