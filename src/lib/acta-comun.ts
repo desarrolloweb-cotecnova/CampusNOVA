@@ -36,23 +36,23 @@ export function slug(nombre: string | null, porDefecto = 'documento'): string {
 }
 
 /**
- * Rasteriza el logo SVG a PNG (jsPDF no incrusta SVG). Devuelve el dataURL y la
+ * Rasteriza un logo a PNG (jsPDF no incrusta SVG). `escala` multiplica el tamaño
+ * original: 3 da nitidez a los SVG; un PNG grande va con 1. Devuelve el dataURL y la
  * relación de aspecto (ancho/alto). Si falla (o no hay DOM), devuelve null y el
  * encabezado se dibuja solo con texto.
  */
-export async function cargarLogo(): Promise<{ dataUrl: string; ratio: number } | null> {
+export async function cargarLogo(url = LOGO_URL, escala = 3): Promise<{ dataUrl: string; ratio: number } | null> {
   try {
     if (typeof document === 'undefined') return null;
     const img = new Image();
     img.decoding = 'async';
-    img.src = LOGO_URL;
+    img.src = url;
     await img.decode();
     const w = img.naturalWidth || 600;
     const h = img.naturalHeight || 230;
-    const scale = 3; // nitidez para impresión
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
+    canvas.width = Math.round(w * escala);
+    canvas.height = Math.round(h * escala);
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);

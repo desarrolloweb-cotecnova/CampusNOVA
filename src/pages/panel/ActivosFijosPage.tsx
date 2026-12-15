@@ -55,6 +55,7 @@ interface ActivoFormData {
   valor: string;
   fecha_adquisicion: string;
   factura: string;
+  serial: string;
   iva: string;
   depreciable: boolean;
   tiempo_depreciacion: string;
@@ -68,7 +69,7 @@ interface ActivoFormData {
 }
 
 const INITIAL_FORM: ActivoFormData = {
-  codigo: '', nombre: '', valor: '', fecha_adquisicion: '', factura: '', iva: '19',
+  codigo: '', nombre: '', serial: '', valor: '', fecha_adquisicion: '', factura: '', iva: '19',
   depreciable: true, tiempo_depreciacion: '5', estado: 'En funcionamiento',
   espacio_id: 'none', categoria: '', responsable: '', proveedor: '', observaciones: '', foto_url: '',
 };
@@ -131,7 +132,7 @@ export default function ActivosFijosPage() {
   useRealtimeTable(['activos_fijos', 'espacios_fisicos', 'categorias_activos', 'estados_activos', 'responsables_activos', 'proveedores_activos'], loadData);
 
   const filtered = activos.filter(a => {
-    const matchSearch = !searchTerm || [a.codigo, a.nombre, a.categoria, a.responsable].some(
+    const matchSearch = !searchTerm || [a.codigo, a.nombre, a.serial, a.categoria, a.responsable].some(
       f => f?.toLowerCase().includes(searchTerm.toLowerCase())
     );
     const matchEstado = filterEstado === 'all' || a.estado === filterEstado;
@@ -167,7 +168,7 @@ export default function ActivosFijosPage() {
   const openEdit = (activo: ActivoFijo) => {
     setEditingActivo(activo);
     setForm({
-      codigo: activo.codigo, nombre: activo.nombre, valor: String(activo.valor),
+      codigo: activo.codigo, nombre: activo.nombre, serial: activo.serial || '', valor: String(activo.valor),
       fecha_adquisicion: activo.fecha_adquisicion?.slice(0, 10) || '',
       factura: activo.factura || '', iva: String(activo.iva),
       depreciable: activo.depreciable, tiempo_depreciacion: String(activo.tiempo_depreciacion || ''),
@@ -211,6 +212,8 @@ export default function ActivosFijosPage() {
         valor: parseFloat(String(r['Valor'] || r['valor'] || '0')) || 0,
         fecha_adquisicion: r['Fecha Adquisición'] || r['fecha_adquisicion'] || null,
         factura: r['Factura'] || r['factura'] || null,
+        // Excel entrega como número los seriales que solo tienen dígitos.
+        serial: String(r['Serial'] || r['serial'] || '').trim() || null,
         responsable: r['Responsable'] || r['responsable'] || null,
         proveedor: r['Proveedor'] || r['proveedor'] || null,
         observaciones: r['Observaciones'] || r['observaciones'] || null,
@@ -245,6 +248,7 @@ export default function ActivosFijosPage() {
     const payload = {
       codigo: form.codigo.trim(),
       nombre: form.nombre.trim(),
+      serial: form.serial.trim() || null,
       valor: parseFloat(form.valor) || 0,
       fecha_adquisicion: form.fecha_adquisicion || null,
       factura: form.factura || null,
@@ -283,7 +287,7 @@ export default function ActivosFijosPage() {
 
   const handleExportExcel = () => {
     const rows = filtered.map(a => ({
-      Código: a.codigo, Nombre: a.nombre, Categoría: a.categoria,
+      Código: a.codigo, Nombre: a.nombre, Serial: a.serial || '', Categoría: a.categoria,
       Estado: a.estado, Valor: a.valor,
       'Fecha Adquisición': formatDate(a.fecha_adquisicion),
       Espacio: (a.espacio as EspacioFisico)?.nombre || '',
@@ -510,6 +514,10 @@ export default function ActivosFijosPage() {
               <div className="space-y-2">
                 <Label>Nombre *</Label>
                 <Input value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} placeholder="Nombre del activo" />
+              </div>
+              <div className="space-y-2">
+                <Label>Serial</Label>
+                <Input value={form.serial} onChange={e => setForm(f => ({ ...f, serial: e.target.value }))} placeholder="Número de serie" />
               </div>
               <div className="space-y-2">
                 <Label>Categoría *</Label>

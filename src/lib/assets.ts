@@ -11,6 +11,9 @@ export const LOGO_URL = '/Logo_CampusNOVA_Color.svg';
 /** Logo en versión clara — para fondos verdes/oscuros (footer del landing). */
 export const LOGO_FONDO_URL = '/Logo_CampusNOVA_Verde.svg';
 
+/** Logo institucional de COTECNOVA — para formatos controlados (acta de entrega de inventario). */
+export const LOGO_COTECNOVA_URL = '/logo-cotecnova.png';
+
 /**
  * Imagen de fondo por defecto para tarjetas de espacios sin foto.
  * (Aún alojada en el CDN de Medo — reemplázala por un archivo propio si lo deseas.)

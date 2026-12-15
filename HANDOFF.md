@@ -32,7 +32,8 @@ importados, responsables reales enlazados y placeholders eliminados.
 | Realtime en todas las pantallas compartidas | (global) | ✅ Operativo |
 | Monitoreo de Supabase | `/panel/admin/configuracion` | ✅ Operativo |
 
-Últimos trabajos (más reciente primero): pestaña Bodegas en Almacén (00043),
+Últimos trabajos (más reciente primero): acta de entrega de inventario según el
+formato controlado v4 y serial de activos (00044), pestaña Bodegas en Almacén (00043),
 acceso del rector al Almacén (00042), módulo Almacén (00041), aviso de hora de
 vencimiento de sesión, foto de evidencia en bajas (00040), acta de baja y bajas
 masivas (00039).
@@ -45,6 +46,7 @@ masivas (00039).
 - [ ] **Time-box de sesiones en el servidor**: Supabase → Authentication →
       Sessions → *Time-box user sessions* = `8 hours` (inactividad vacío).
       Hoy el tope de 8 h solo lo aplica el navegador. Ver `docs/SEGURIDAD_SESIONES.md`.
+- [x] Migración 00044 (`activos_fijos.serial`) aplicada en producción (2026-12-15).
 - [ ] **Confirmar que las migraciones 00030–00043 están aplicadas en
       producción.** Se aplican a mano (SQL Editor) y no hay tabla de control;
       verificar con el MCP de Supabase (p. ej. que existan `almacen_bodegas`,

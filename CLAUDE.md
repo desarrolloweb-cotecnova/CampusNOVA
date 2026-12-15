@@ -74,7 +74,7 @@ src/
 ├── pages/panel/                    # Páginas del panel interno
 └── types/types.ts                  # Tipos de dominio (UserRole, Profile, ...)
 supabase/
-├── migrations/      # 00001…00043 — migraciones SQL numeradas (fuente de verdad del esquema)
+├── migrations/      # 00001…00044 — migraciones SQL numeradas (fuente de verdad del esquema)
 ├── functions/       # Edge Functions (Deno)
 ├── migracion_datos/ # Scripts únicos de importación desde Medo (históricos, ya ejecutados)
 ├── schema.sql       # Volcado del esquema al 2026-07-18 — DESACTUALIZADO (no incluye 00030+)
@@ -170,7 +170,7 @@ MCP de Supabase cuando está disponible). Todas están escritas para ser
 
 ### Base de datos
 - Cada cambio de esquema = **nuevo archivo** `supabase/migrations/000NN_descripcion.sql`
-  (siguiente número libre; el último es `00043`). Nunca editar una migración ya aplicada.
+  (siguiente número libre; el último es `00044`). Nunca editar una migración ya aplicada.
 - Encabezado de comentario que explique problema, decisión y cómo ejecutarla.
 - Idempotente y re-ejecutable.
 - Toda tabla nueva: `ENABLE ROW LEVEL SECURITY` + políticas explícitas, y
@@ -207,7 +207,7 @@ Esquema `public` (Postgres de Supabase). Fuente de verdad: `supabase/migrations/
 ### Activos fijos
 | Tabla | Propósito |
 |---|---|
-| `activos_fijos` | Inventario (código, categoría, estado, valor, espacio, responsable…). |
+| `activos_fijos` | Inventario (código, serial, categoría, estado, valor, espacio, responsable…). |
 | `categorias_activos`, `estados_activos`, `proveedores`, `proveedores_activos`, `responsables_activos` | Catálogos. |
 | `movimientos_activos` | Traslados; `lote_id` agrupa movimientos masivos (una acta por lote); `aprobado_por`, `visto_bueno_rector`. |
 | `bajas_activos` | Bajas por lote con foto de evidencia (`foto_evidencia_url`), visto bueno del rector. |

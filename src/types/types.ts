@@ -129,6 +129,8 @@ export interface ActivoFijo {
   id: string;
   codigo: string;
   nombre: string;
+  /** Número de serie del fabricante; null si el bien no tiene. */
+  serial: string | null;
   valor: number;
   fecha_adquisicion: string | null;
   factura: string | null;

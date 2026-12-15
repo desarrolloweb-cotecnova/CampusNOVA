@@ -31,6 +31,7 @@ import type {
 import { getEstadoColor, formatDate, formatCurrency } from '@/lib/utils';
 import { uploadImageToCloudinary } from '@/lib/cloudinary';
 import { activosDeResponsable, generarActaInventarioPDF } from '@/lib/acta-inventario';
+import { ActaInventarioDialog } from '@/components/common/ActaInventarioDialog';
 import { fetchAllRows } from '@/lib/supabase-fetch';
 import { PhotoCarousel } from '@/components/common/PhotoCarousel';
 import { toast } from 'sonner';
@@ -204,11 +205,12 @@ export default function MisEspaciosPage() {
 
   // Acta de inventario del espacio (generación en curso por responsable)
   const [actaLoadingId, setActaLoadingId] = useState<string | null>(null);
+  const [actaPerfil, setActaPerfil] = useState<Profile | null>(null);
 
   // Dialog nuevo activo
   const [activoDialog, setActivoDialog] = useState(false);
   const [activoForm, setActivoForm] = useState({
-    codigo: '', nombre: '', categoria: '', estado: 'En funcionamiento',
+    codigo: '', nombre: '', serial: '', categoria: '', estado: 'En funcionamiento',
     responsable: '', proveedor: 'Sin proveedor asignado', observaciones: '',
   });
   const [savingActivo, setSavingActivo] = useState(false);
@@ -221,7 +223,7 @@ export default function MisEspaciosPage() {
   const [editActivoDialog, setEditActivoDialog] = useState(false);
   const [editingActivo, setEditingActivo] = useState<ActivoFijo | null>(null);
   const [editActivoForm, setEditActivoForm] = useState({
-    codigo: '', nombre: '', valor: '', fecha_adquisicion: '', factura: '',
+    codigo: '', nombre: '', serial: '', valor: '', fecha_adquisicion: '', factura: '',
     iva: '19', depreciable: true, tiempo_depreciacion: '5',
     estado: 'En funcionamiento' as ActivoFijo['estado'],
     categoria: '', responsable: '', proveedor: '', observaciones: '',
@@ -349,7 +351,7 @@ export default function MisEspaciosPage() {
   // Un acta por espacio y responsable: lista solo los activos que están a su
   // nombre en el espacio abierto. Con varios espacios a cargo se descarga un
   // acta por cada uno para verificar la tenencia espacio por espacio.
-  const handleActaInventario = async (perfil: Profile) => {
+  const handleActaInventario = async (perfil: Profile, dependenciaDestino: string) => {
     if (!selected) return;
     const susActivos = activosDeResponsable(selected.activos, perfil.nombre);
     if (susActivos.length === 0) {
@@ -360,6 +362,7 @@ export default function MisEspaciosPage() {
     try {
       await generarActaInventarioPDF({
         responsable: perfil,
+        dependenciaDestino,
         espacios: [selected.espacio],
         activos: susActivos,
         alcance: 'espacio',
@@ -498,7 +501,7 @@ export default function MisEspaciosPage() {
     // Pre-seleccionar el primer responsable del espacio como valor por defecto
     const primerResponsable = selected?.responsables[0]?.perfil?.nombre ?? '';
     setActivoForm({
-      codigo: '', nombre: '', categoria: '', estado: 'En funcionamiento',
+      codigo: '', nombre: '', serial: '', categoria: '', estado: 'En funcionamiento',
       responsable: primerResponsable, proveedor: 'Sin proveedor asignado', observaciones: '',
     });
     setActivoDialog(true);
@@ -514,6 +517,7 @@ export default function MisEspaciosPage() {
     const { error } = await supabase.from('activos_fijos').insert({
       codigo: activoForm.codigo.trim(),
       nombre: activoForm.nombre.trim(),
+      serial: activoForm.serial.trim() || null,
       categoria: activoForm.categoria || 'General',
       estado: activoForm.estado,
       valor: 0,
@@ -544,6 +548,7 @@ export default function MisEspaciosPage() {
     setEditActivoForm({
       codigo: a.codigo,
       nombre: a.nombre,
+      serial: a.serial ?? '',
       valor: String(a.valor ?? 0),
       fecha_adquisicion: a.fecha_adquisicion?.slice(0, 10) ?? '',
       factura: a.factura ?? '',
@@ -569,6 +574,7 @@ export default function MisEspaciosPage() {
     const { error } = await supabase.from('activos_fijos').update({
       codigo: editActivoForm.codigo.trim(),
       nombre: editActivoForm.nombre.trim(),
+      serial: editActivoForm.serial.trim() || null,
       valor: parseFloat(editActivoForm.valor) || 0,
       fecha_adquisicion: editActivoForm.fecha_adquisicion || null,
       factura: editActivoForm.factura || null,
@@ -1016,7 +1022,7 @@ export default function MisEspaciosPage() {
                           size="sm"
                           variant="outline"
                           className="gap-1.5 h-8 shrink-0"
-                          onClick={() => handleActaInventario(r.perfil)}
+                          onClick={() => setActaPerfil(r.perfil)}
                           disabled={actaLoadingId === r.perfil.id || numActivos === 0}
                           title={numActivos === 0
                             ? 'Sin activos fijos a su nombre en este espacio'
@@ -1400,6 +1406,7 @@ export default function MisEspaciosPage() {
                   {[
                     { label: 'Código', value: viewingActivo.codigo },
                     { label: 'Nombre', value: viewingActivo.nombre },
+                    { label: 'Serial', value: viewingActivo.serial || '—' },
                     { label: 'Categoría', value: viewingActivo.categoria },
                     { label: 'Estado', value: viewingActivo.estado, badge: true },
                   ].map(f => (
@@ -1503,6 +1510,10 @@ export default function MisEspaciosPage() {
             <div className="space-y-2">
               <Label>Nombre *</Label>
               <Input value={editActivoForm.nombre} onChange={e => setEditActivoForm(f => ({ ...f, nombre: e.target.value }))} placeholder="Nombre del activo" />
+            </div>
+            <div className="space-y-2">
+              <Label>Serial</Label>
+              <Input value={editActivoForm.serial} onChange={e => setEditActivoForm(f => ({ ...f, serial: e.target.value }))} placeholder="Número de serie" />
             </div>
             <div className="space-y-2">
               <Label>Categoría *</Label>
@@ -1664,6 +1675,10 @@ export default function MisEspaciosPage() {
               </div>
             </div>
             <div className="space-y-2">
+              <Label>Serial</Label>
+              <Input value={activoForm.serial} onChange={e => setActivoForm(f => ({ ...f, serial: e.target.value }))} placeholder="Número de serie" />
+            </div>
+            <div className="space-y-2">
               <Label>Observaciones</Label>
               <Textarea value={activoForm.observaciones} onChange={e => setActivoForm(f => ({ ...f, observaciones: e.target.value }))} rows={2} placeholder="Notas adicionales sobre el activo..." />
             </div>
@@ -1764,6 +1779,12 @@ export default function MisEspaciosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ActaInventarioDialog
+        perfil={actaPerfil}
+        onClose={() => setActaPerfil(null)}
+        onGenerar={handleActaInventario}
+      />
     </AppLayout>
   );
 }
