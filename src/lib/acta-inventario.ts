@@ -38,9 +38,9 @@ const NOTA_LEGAL =
   'los costos de reparación o reposición. Para realizar el descuento de nómina o pago de liquidación ' +
   'se contará con la autorización previa y escrita del trabajador, o se procederá a través de los ' +
   'mecanismos legales correspondientes. Todo activo que esté a su cargo no podrá ser trasladado sin ' +
-  'previa aprobación del Director de Inventario.';
+  'previa aprobación del Rector.';
 
-const FIRMAS = ['COLABORADOR QUE RECIBE', 'RESPONSABLE MOVIMIENTO ACTIVO', 'DIRECTOR DE INVENTARIO'];
+const FIRMAS = ['COLABORADOR QUE RECIBE', 'COLABORADOR QUE ENTREGA', 'RECTOR'];
 
 const VERDE_CELDA: [number, number, number] = [215, 225, 215]; // #D7E1D7
 const VERDE_BORDE: [number, number, number] = [185, 203, 185]; // #B9CBB9
@@ -121,7 +121,7 @@ export async function generarActaInventarioPDF({
       .forEach((t, i) => celda(t, margin + w * i, headerTop + 12, w, 6, { verde: i % 2 === 0 }));
   };
 
-  // ── Fecha, dependencia y motivo ────────────────────────────────────────
+  // ── Fecha y motivo ─────────────────────────────────────────────────────
   const hoy = new Date();
   const dosCifras = (n: number) => String(n).padStart(2, '0');
   doc.setFont('helvetica', 'bold');
@@ -131,43 +131,20 @@ export async function generarActaInventarioPDF({
     margin, headerBottom + 4,
   );
 
-  const yCampos = headerBottom + 12;
+  // El motivo va sobre la línea; si no cabe, sigue en otro renglón.
+  const yMotivo = headerBottom + 12;
   const altoRenglon = 5;
-  /**
-   * Etiqueta con su valor sobre la línea. Si el valor no cabe sigue en otro
-   * renglón; si está vacío queda la línea para llenarla a mano. Devuelve los
-   * renglones que ocupó.
-   */
-  const campo = (etiqueta: string, valor: string, desde: number, hasta: number): number => {
-    doc.setFont('helvetica', 'bold');
-    doc.text(etiqueta, desde, yCampos);
-    const x = desde + doc.getTextWidth(etiqueta) + 2;
-    doc.setFont('helvetica', 'normal');
-    const renglones = doc.splitTextToSize(valor.trim(), hasta - x - 2) as string[];
-    const total = Math.max(1, renglones.length);
-    doc.setDrawColor(...NEGRO);
-    doc.setLineWidth(0.3);
-    for (let r = 0; r < total; r++) {
-      const yRenglon = yCampos + r * altoRenglon;
-      if (renglones[r]) doc.text(renglones[r], x + 1, yRenglon);
-      doc.line(x, yRenglon + 1, hasta, yRenglon + 1);
-    }
-    return total;
-  };
-  // La dependencia es el lugar donde están los activos, es decir, su espacio. El
-  // acta consolidada de un responsable puede abarcar varios: si son muchos no
-  // caben en el campo y se remite a la columna que detalla la de cada activo.
-  const idsConActivos = new Set(activos.map(a => a.espacio_id));
-  const dependencias = [...new Set(
-    espacios.filter(e => idsConActivos.has(e.id)).map(e => e.nombre?.trim()).filter(Boolean),
-  )];
-  const dependencia = dependencias.length > 3
-    ? 'Varias (ver columna Ubicación y responsable)'
-    : dependencias.join(' / ');
-  const renglonesCampos = Math.max(
-    campo('DEPENDENCIA:', dependencia, margin, margin + anchoUtil * 0.42),
-    campo('MOTIVO:', motivo, margin + anchoUtil * 0.45, margin + anchoUtil),
-  );
+  doc.text('MOTIVO:', margin, yMotivo);
+  const xMotivo = margin + doc.getTextWidth('MOTIVO:') + 2;
+  doc.setFont('helvetica', 'normal');
+  const renglonesMotivo = doc.splitTextToSize(motivo.trim(), margin + anchoUtil - xMotivo - 2) as string[];
+  doc.setDrawColor(...NEGRO);
+  doc.setLineWidth(0.3);
+  renglonesMotivo.forEach((texto, i) => {
+    const yRenglon = yMotivo + i * altoRenglon;
+    doc.text(texto, xMotivo + 1, yRenglon);
+    doc.line(xMotivo, yRenglon + 1, margin + anchoUtil, yRenglon + 1);
+  });
 
   // ── Tabla de activos ───────────────────────────────────────────────────
   // Se ordena por espacio y código, para que los bienes de un mismo lugar
@@ -220,7 +197,7 @@ export async function generarActaInventarioPDF({
 
   autoTable(doc, {
     ...estiloTabla,
-    startY: yCampos + (renglonesCampos - 1) * altoRenglon + 5,
+    startY: yMotivo + (renglonesMotivo.length - 1) * altoRenglon + 5,
     head: [[
       'CANT.', 'ACTIVO O BIEN MUEBLE', 'DESCRIPCIÓN', 'UBICACIÓN Y RESPONSABLE', 'CÓDIGO', 'SERIAL',
       'ESTADO\n(En funcionamiento, daño parcial, pérdida total)',

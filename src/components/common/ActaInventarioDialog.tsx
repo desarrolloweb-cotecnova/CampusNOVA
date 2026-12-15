@@ -9,8 +9,7 @@ import type { Profile } from '@/types/types';
 
 /**
  * Pide el motivo antes de generar el acta de entrega de inventario. Es el único
- * dato del formato que cambia en cada entrega; la fecha y la dependencia salen
- * solas.
+ * dato del formato que cambia en cada entrega; la fecha sale sola.
  */
 export function ActaInventarioDialog({ perfil, onClose, onGenerar }: {
   /** Responsable del acta; null mantiene cerrado el diálogo. */
