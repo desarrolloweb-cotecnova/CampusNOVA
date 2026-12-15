@@ -58,11 +58,6 @@ export interface ActaInventarioParams {
   /** Activos fijos vigentes de esos espacios. */
   activos: ActivoFijo[];
   /**
-   * Proceso encargado de los activos. No existe como dato en el sistema, así que
-   * lo escribe quien genera el acta; vacío deja la línea para llenarla a mano.
-   */
-  dependenciaDestino?: string;
-  /**
    * Alcance del acta. `'responsable'` (por defecto) cubre todos los espacios a
    * cargo; `'espacio'`, solo el espacio desde cuya ficha se emite. Cambia el
    * nombre del archivo.
@@ -74,7 +69,6 @@ export async function generarActaInventarioPDF({
   responsable,
   espacios,
   activos,
-  dependenciaDestino = '',
   alcance = 'responsable',
 }: ActaInventarioParams): Promise<void> {
   const porEspacio = alcance === 'espacio' && espacios.length === 1;
@@ -125,10 +119,9 @@ export async function generarActaInventarioPDF({
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.text(`FECHA: ${dia} ${mes} DE ${hoy.getFullYear()}`, margin, headerBottom + 4);
-  const dependencia = doc.splitTextToSize(
-    `DEPENDENCIA DESTINO: ${dependenciaDestino.trim() || '_'.repeat(56)}`, anchoUtil,
-  ) as string[];
-  doc.text(dependencia, margin, headerBottom + 11);
+  // Queda en blanco a propósito: cada proceso la escribe a mano sobre el acta
+  // impresa, para que el PDF se genere con un solo clic.
+  doc.text(`DEPENDENCIA DESTINO: ${'_'.repeat(56)}`, margin, headerBottom + 11);
 
   // ── Tabla de activos ───────────────────────────────────────────────────
   // Se ordena por espacio y código, para que los bienes de un mismo lugar
@@ -181,7 +174,7 @@ export async function generarActaInventarioPDF({
 
   autoTable(doc, {
     ...estiloTabla,
-    startY: headerBottom + 10 + dependencia.length * 4.5,
+    startY: headerBottom + 14.5,
     head: [[
       'CANT.', 'ACTIVO O BIEN MUEBLE', 'DESCRIPCIÓN', 'UBICACIÓN Y RESPONSABLE', 'CÓDIGO', 'SERIAL',
       'ESTADO\n(En funcionamiento, daño parcial, pérdida total)',
