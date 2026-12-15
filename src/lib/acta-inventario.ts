@@ -1,10 +1,10 @@
 // Generación del "Acta Entrega de Inventario" de un responsable, según el
-// formato controlado de Infraestructura Física (versión 4, 2026-10-30).
+// formato controlado de Infraestructura Física (versión 5, 2026-12-15).
 //
 // Es un documento estandarizado: encabezado, columnas, nota, firmas y control de
 // cambios reproducen la plantilla de Word. No alterarlos sin una nueva versión
-// aprobada; al cambiar de versión, actualizar FORMATO, NOTA_LEGAL y las tablas
-// finales a la vez.
+// aprobada; al cambiar de versión, actualizar FORMATO, CONTROL_CAMBIOS y, si
+// aplica, NOTA_LEGAL a la vez.
 //
 // La plantilla original está en papel oficio; aquí se emite en Carta horizontal,
 // como el resto de documentos imprimibles, conservando las proporciones.
@@ -18,10 +18,16 @@ import { LOGO_COTECNOVA_URL } from '@/lib/assets';
 const FORMATO = {
   proceso: 'INFRAESTRUCTURA FISICA',
   titulo: 'ACTA ENTREGA DE INVENTARIO',
-  version: '4',
-  fecha: '2026-10-30',
-  revision: 'Fecha de Revisión: Octubre,30 de 2026',
+  version: '5',
+  fecha: '2026-12-15',
+  revision: 'Fecha de Revisión: Diciembre,15 de 2026',
 };
+
+/** Historial de la plantilla: versión anterior, detalle, versión nueva y fecha. */
+const CONTROL_CAMBIOS = [
+  ['3', 'Ajuste en la nota al final del registro', '4', '2026-10-30'],
+  ['4', 'Ajuste en dependencia, se agrega motivo', '5', '2026-12-15'],
+];
 
 /** Nota legal de la plantilla (texto literal, no corregir). */
 const NOTA_LEGAL =
@@ -57,6 +63,8 @@ export interface ActaInventarioParams {
   espacios: EspacioFisico[];
   /** Activos fijos vigentes de esos espacios. */
   activos: ActivoFijo[];
+  /** Motivo de la entrega (p. ej. "Vacaciones"); lo escribe quien genera el acta. */
+  motivo: string;
   /**
    * Alcance del acta. `'responsable'` (por defecto) cubre todos los espacios a
    * cargo; `'espacio'`, solo el espacio desde cuya ficha se emite. Cambia el
@@ -69,6 +77,7 @@ export async function generarActaInventarioPDF({
   responsable,
   espacios,
   activos,
+  motivo,
   alcance = 'responsable',
 }: ActaInventarioParams): Promise<void> {
   const porEspacio = alcance === 'espacio' && espacios.length === 1;
@@ -112,16 +121,53 @@ export async function generarActaInventarioPDF({
       .forEach((t, i) => celda(t, margin + w * i, headerTop + 12, w, 6, { verde: i % 2 === 0 }));
   };
 
-  // ── Fecha y dependencia ────────────────────────────────────────────────
+  // ── Fecha, dependencia y motivo ────────────────────────────────────────
   const hoy = new Date();
-  const dia = String(hoy.getDate()).padStart(2, '0');
-  const mes = hoy.toLocaleDateString('es-CO', { month: 'long' }).toUpperCase();
+  const dosCifras = (n: number) => String(n).padStart(2, '0');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text(`FECHA: ${dia} ${mes} DE ${hoy.getFullYear()}`, margin, headerBottom + 4);
-  // Queda en blanco a propósito: cada proceso la escribe a mano sobre el acta
-  // impresa, para que el PDF se genere con un solo clic.
-  doc.text(`DEPENDENCIA DESTINO: ${'_'.repeat(56)}`, margin, headerBottom + 11);
+  doc.text(
+    `FECHA: ${dosCifras(hoy.getDate())}/${dosCifras(hoy.getMonth() + 1)}/${hoy.getFullYear()}`,
+    margin, headerBottom + 4,
+  );
+
+  const yCampos = headerBottom + 12;
+  const altoRenglon = 5;
+  /**
+   * Etiqueta con su valor sobre la línea. Si el valor no cabe sigue en otro
+   * renglón; si está vacío queda la línea para llenarla a mano. Devuelve los
+   * renglones que ocupó.
+   */
+  const campo = (etiqueta: string, valor: string, desde: number, hasta: number): number => {
+    doc.setFont('helvetica', 'bold');
+    doc.text(etiqueta, desde, yCampos);
+    const x = desde + doc.getTextWidth(etiqueta) + 2;
+    doc.setFont('helvetica', 'normal');
+    const renglones = doc.splitTextToSize(valor.trim(), hasta - x - 2) as string[];
+    const total = Math.max(1, renglones.length);
+    doc.setDrawColor(...NEGRO);
+    doc.setLineWidth(0.3);
+    for (let r = 0; r < total; r++) {
+      const yRenglon = yCampos + r * altoRenglon;
+      if (renglones[r]) doc.text(renglones[r], x + 1, yRenglon);
+      doc.line(x, yRenglon + 1, hasta, yRenglon + 1);
+    }
+    return total;
+  };
+  // La dependencia es el lugar donde están los activos, es decir, su espacio. El
+  // acta consolidada de un responsable puede abarcar varios: si son muchos no
+  // caben en el campo y se remite a la columna que detalla la de cada activo.
+  const idsConActivos = new Set(activos.map(a => a.espacio_id));
+  const dependencias = [...new Set(
+    espacios.filter(e => idsConActivos.has(e.id)).map(e => e.nombre?.trim()).filter(Boolean),
+  )];
+  const dependencia = dependencias.length > 3
+    ? 'Varias (ver columna Ubicación y responsable)'
+    : dependencias.join(' / ');
+  const renglonesCampos = Math.max(
+    campo('DEPENDENCIA:', dependencia, margin, margin + anchoUtil * 0.42),
+    campo('MOTIVO:', motivo, margin + anchoUtil * 0.45, margin + anchoUtil),
+  );
 
   // ── Tabla de activos ───────────────────────────────────────────────────
   // Se ordena por espacio y código, para que los bienes de un mismo lugar
@@ -174,7 +220,7 @@ export async function generarActaInventarioPDF({
 
   autoTable(doc, {
     ...estiloTabla,
-    startY: headerBottom + 14.5,
+    startY: yCampos + (renglonesCampos - 1) * altoRenglon + 5,
     head: [[
       'CANT.', 'ACTIVO O BIEN MUEBLE', 'DESCRIPCIÓN', 'UBICACIÓN Y RESPONSABLE', 'CÓDIGO', 'SERIAL',
       'ESTADO\n(En funcionamiento, daño parcial, pérdida total)',
@@ -206,20 +252,43 @@ export async function generarActaInventarioPDF({
   // ── Nota y firmas ──────────────────────────────────────────────────────
   // Van siempre en la misma hoja: quien firma debe tener a la vista la nota
   // que está aceptando.
-  doc.setFont('helvetica', 'normal');
+  //
+  // "NOTA:" va en negrita en el mismo renglón que el texto. jsPDF no mezcla
+  // estilos dentro de un párrafo justificado, así que se compone por palabras.
   doc.setFontSize(8);
-  const lineasNota = (doc.splitTextToSize(NOTA_LEGAL, anchoUtil - 2) as string[]).length;
-  const altoNota = lineasNota * 3.3;
-  ensure(10 + altoNota + 26);
+  const palabras = ['NOTA:', ...NOTA_LEGAL.split(' ')].map((texto, i) => {
+    const estilo = i === 0 ? 'bold' : 'normal';
+    doc.setFont('helvetica', estilo);
+    // Se mide letra por letra: getTextWidth descuenta el kerning ("To"), pero el
+    // PDF no lo aplica al dibujar y la palabra siguiente quedaría pegada.
+    const ancho = [...texto].reduce((total, c) => total + doc.getTextWidth(c), 0);
+    return { texto, estilo, ancho };
+  });
+  const espacio = doc.getTextWidth(' ');
+  const renglones: { palabras: typeof palabras; ancho: number }[] = [];
+  for (const p of palabras) {
+    const actual = renglones[renglones.length - 1];
+    if (actual && actual.ancho + espacio + p.ancho <= anchoUtil) {
+      actual.palabras.push(p);
+      actual.ancho += espacio + p.ancho;
+    } else {
+      renglones.push({ palabras: [p], ancho: p.ancho });
+    }
+  }
+  const altoNota = renglones.length * 3.3;
+  ensure(6 + altoNota + 26);
   y += 6;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('NOTA:', margin, y);
-  y += 4;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  // jsPDF se pasa ~2 mm del ancho pedido al justificar; se descuenta para respetar el margen.
-  doc.text(NOTA_LEGAL, margin, y, { maxWidth: anchoUtil - 2, align: 'justify' });
+  renglones.forEach((r, i) => {
+    // El último renglón no se estira.
+    const esUltimo = i === renglones.length - 1;
+    const extra = esUltimo ? 0 : (anchoUtil - r.ancho) / Math.max(1, r.palabras.length - 1);
+    let x = margin;
+    for (const p of r.palabras) {
+      doc.setFont('helvetica', p.estilo);
+      doc.text(p.texto, x, y + i * 3.3);
+      x += p.ancho + espacio + extra;
+    }
+  });
   y += altoNota + 18; // espacio en blanco para firmar
 
   doc.setFont('helvetica', 'bold');
@@ -230,13 +299,13 @@ export async function generarActaInventarioPDF({
   y += 4;
 
   // ── Control del documento ──────────────────────────────────────────────
-  ensure(50);
+  ensure(56);
   y += 8;
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(9);
   doc.text(FORMATO.revision, margin, y);
 
-  const tablaControl = (titulo: string, head: string[], fila: string[]) => {
+  const tablaControl = (titulo: string, head: string[], filas: string[][]) => {
     y += 7;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
@@ -245,7 +314,7 @@ export async function generarActaInventarioPDF({
       ...estiloTabla,
       startY: y + 2,
       head: [head],
-      body: [fila],
+      body: filas,
       bodyStyles: { halign: 'center' },
       columnStyles: Object.fromEntries(head.map((_, i) => [i, { cellWidth: anchoUtil / head.length }])),
     });
@@ -254,12 +323,12 @@ export async function generarActaInventarioPDF({
   tablaControl(
     'ELABORACIÓN Y APROBACIÓN',
     ['ELABORADO POR', 'REVISADO POR', 'APROBADO POR'],
-    ['Personal Cotecnova', 'Rectoría', 'Rectoría'],
+    [['Personal Cotecnova', 'Rectoría', 'Rectoría']],
   );
   tablaControl(
     'CONTROL DE CAMBIOS',
     ['VERSIÓN ACTUAL', 'DETALLE DEL CAMBIO', 'NUEVA VERSIÓN', 'FECHA DE APROBACIÓN'],
-    ['3', 'Ajuste en la nota al final del registro', FORMATO.version, FORMATO.fecha],
+    CONTROL_CAMBIOS,
   );
 
   const totalPages = doc.getNumberOfPages();

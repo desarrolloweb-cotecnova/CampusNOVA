@@ -31,6 +31,7 @@ import type {
 import { getEstadoColor, formatDate, formatCurrency } from '@/lib/utils';
 import { uploadImageToCloudinary } from '@/lib/cloudinary';
 import { activosDeResponsable, generarActaInventarioPDF } from '@/lib/acta-inventario';
+import { ActaInventarioDialog } from '@/components/common/ActaInventarioDialog';
 import { fetchAllRows } from '@/lib/supabase-fetch';
 import { PhotoCarousel } from '@/components/common/PhotoCarousel';
 import { toast } from 'sonner';
@@ -204,6 +205,8 @@ export default function MisEspaciosPage() {
 
   // Acta de inventario del espacio (generación en curso por responsable)
   const [actaLoadingId, setActaLoadingId] = useState<string | null>(null);
+  // Responsable al que se le está pidiendo el motivo del acta
+  const [actaPerfil, setActaPerfil] = useState<Profile | null>(null);
 
   // Dialog nuevo activo
   const [activoDialog, setActivoDialog] = useState(false);
@@ -349,7 +352,7 @@ export default function MisEspaciosPage() {
   // Un acta por espacio y responsable: lista solo los activos que están a su
   // nombre en el espacio abierto. Con varios espacios a cargo se descarga un
   // acta por cada uno para verificar la tenencia espacio por espacio.
-  const handleActaInventario = async (perfil: Profile) => {
+  const handleActaInventario = async (perfil: Profile, motivo: string) => {
     if (!selected) return;
     const susActivos = activosDeResponsable(selected.activos, perfil.nombre);
     if (susActivos.length === 0) {
@@ -360,6 +363,7 @@ export default function MisEspaciosPage() {
     try {
       await generarActaInventarioPDF({
         responsable: perfil,
+        motivo,
         espacios: [selected.espacio],
         activos: susActivos,
         alcance: 'espacio',
@@ -1019,7 +1023,7 @@ export default function MisEspaciosPage() {
                           size="sm"
                           variant="outline"
                           className="gap-1.5 h-8 shrink-0"
-                          onClick={() => handleActaInventario(r.perfil)}
+                          onClick={() => setActaPerfil(r.perfil)}
                           disabled={actaLoadingId === r.perfil.id || numActivos === 0}
                           title={numActivos === 0
                             ? 'Sin activos fijos a su nombre en este espacio'
@@ -1776,6 +1780,12 @@ export default function MisEspaciosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ActaInventarioDialog
+        perfil={actaPerfil}
+        onClose={() => setActaPerfil(null)}
+        onGenerar={handleActaInventario}
+      />
     </AppLayout>
   );
 }

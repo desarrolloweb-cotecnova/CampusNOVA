@@ -33,7 +33,7 @@ importados, responsables reales enlazados y placeholders eliminados.
 | Monitoreo de Supabase | `/panel/admin/configuracion` | ✅ Operativo |
 
 Últimos trabajos (más reciente primero): acta de entrega de inventario según el
-formato controlado v4 y serial de activos (00044), pestaña Bodegas en Almacén (00043),
+formato controlado v5 y serial de activos (00044), pestaña Bodegas en Almacén (00043),
 acceso del rector al Almacén (00042), módulo Almacén (00041), aviso de hora de
 vencimiento de sesión, foto de evidencia en bajas (00040), acta de baja y bajas
 masivas (00039).

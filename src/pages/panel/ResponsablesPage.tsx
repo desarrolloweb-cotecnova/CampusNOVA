@@ -25,6 +25,7 @@ import { formatDate } from '@/lib/utils';
 import { toast } from 'sonner';
 import { exportToPDF } from '@/lib/export';
 import { generarActaInventarioPDF } from '@/lib/acta-inventario';
+import { ActaInventarioDialog } from '@/components/common/ActaInventarioDialog';
 import { fetchAllRows } from '@/lib/supabase-fetch';
 import type { Profile, EspacioFisico, AsignacionEspacio, ActivoFijo } from '@/types/types';
 
@@ -64,6 +65,8 @@ export default function ResponsablesPage() {
 
   // Acta de inventario (generación en curso por responsable)
   const [actaLoadingId, setActaLoadingId] = useState<string | null>(null);
+  // Responsable al que se le está pidiendo el motivo del acta
+  const [actaPerfil, setActaPerfil] = useState<Profile | null>(null);
 
   // ─── Carga de datos ─────────────────────────────────────────────────────────
   const loadData = useCallback(async () => {
@@ -147,7 +150,7 @@ export default function ResponsablesPage() {
   );
 
   // ─── Acta de Inventario (PDF por responsable) ─────────────────────────────────
-  const handleActaInventario = async (perfil: Profile) => {
+  const handleActaInventario = async (perfil: Profile, motivo: string) => {
     const espacioIds = asignaciones
       .filter(a => a.responsable_id === perfil.id)
       .map(a => a.espacio_id);
@@ -173,6 +176,7 @@ export default function ResponsablesPage() {
       const espaciosAsignados = espacios.filter(e => espacioIds.includes(e.id));
       await generarActaInventarioPDF({
         responsable: perfil,
+        motivo,
         espacios: espaciosAsignados,
         activos: data as unknown as ActivoFijo[],
       });
@@ -289,7 +293,7 @@ export default function ResponsablesPage() {
                           size="sm"
                           variant="outline"
                           className="gap-1.5 h-8"
-                          onClick={() => handleActaInventario(perfil)}
+                          onClick={() => setActaPerfil(perfil)}
                           disabled={actaLoadingId === perfil.id}
                           title="Acta de inventario"
                         >
@@ -541,6 +545,12 @@ export default function ResponsablesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ActaInventarioDialog
+        perfil={actaPerfil}
+        onClose={() => setActaPerfil(null)}
+        onGenerar={handleActaInventario}
+      />
     </AppLayout>
   );
 }
